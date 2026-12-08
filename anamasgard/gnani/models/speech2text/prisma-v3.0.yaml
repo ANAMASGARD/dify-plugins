@@ -1,0 +1,7 @@
+model: prisma-v3.0
+label:
+  en_US: Prisma v3.0
+model_type: speech2text
+model_properties:
+  file_upload_limit: 1
+  supported_file_extensions: wav,mp3,m4a,aac,flac,ogg

@@ -1,0 +1,31 @@
+version: 0.1.0
+type: plugin
+author: anamasgard
+name: gnani
+label:
+  en_US: Gnani AI
+description:
+  en_US: Transcribe Indian-language and English recordings with Gnani Prisma.
+icon: icon.svg
+privacy: PRIVACY.md
+repo: https://github.com/ANAMASGARD/dify-plugins
+contact: chaudharygaurav2004@gmail.com
+tags:
+  - utilities
+plugins:
+  models:
+    - provider/gnani.yaml
+resource:
+  memory: 268435456
+network:
+  domains:
+    - api.vachana.ai
+meta:
+  version: 0.0.1
+  arch: [amd64, arm64]
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+  minimum_dify_version: 1.20.0
+created_at: "2026-12-08T19:50:00Z"

@@ -1,0 +1,83 @@
+provider: gnani
+label: {en_US: Gnani AI}
+description:
+  en_US: Gnani Prisma speech recognition for English and Indian languages.
+icon_small: {en_US: icon.svg}
+icon_large: {en_US: icon.svg}
+background: "#19394A"
+help:
+  title: {en_US: Get a Gnani API key}
+  url: {en_US: https://app.gnani.ai}
+supported_model_types:
+  - speech2text
+configurate_methods:
+  - predefined-model
+models:
+  speech2text:
+    predefined:
+      - models/speech2text/*.yaml
+extra:
+  python:
+    provider_source: provider/gnani.py
+    model_sources:
+      - models/speech2text/speech2text.py
+provider_credential_schema:
+  credential_form_schemas:
+    - variable: api_key
+      type: secret-input
+      required: true
+      label: {en_US: API key}
+    - variable: prisma_v25_language
+      type: select
+      required: false
+      default: en-IN
+      label: {en_US: Prisma v2.5 transcription language}
+      options:
+        - value: en-IN
+          label: {en_US: English}
+        - value: bn-IN
+          label: {en_US: Bengali}
+        - value: gu-IN
+          label: {en_US: Gujarati}
+        - value: hi-IN
+          label: {en_US: Hindi}
+        - value: kn-IN
+          label: {en_US: Kannada}
+        - value: ml-IN
+          label: {en_US: Malayalam}
+        - value: mr-IN
+          label: {en_US: Marathi}
+        - value: pa-IN
+          label: {en_US: Punjabi}
+        - value: ta-IN
+          label: {en_US: Tamil}
+        - value: te-IN
+          label: {en_US: Telugu}
+    - variable: prisma_v30_language
+      type: select
+      required: false
+      default: indic-auto
+      label: {en_US: Prisma v3.0 transcription language}
+      options:
+        - value: indic-auto
+          label: {en_US: Detect automatically}
+        - value: en-IN
+          label: {en_US: English}
+        - value: bn-IN
+          label: {en_US: Bengali}
+        - value: gu-IN
+          label: {en_US: Gujarati}
+        - value: hi-IN
+          label: {en_US: Hindi}
+        - value: kn-IN
+          label: {en_US: Kannada}
+        - value: ml-IN
+          label: {en_US: Malayalam}
+        - value: mr-IN
+          label: {en_US: Marathi}
+        - value: pa-IN
+          label: {en_US: Punjabi}
+        - value: ta-IN
+          label: {en_US: Tamil}
+        - value: te-IN
+          label: {en_US: Telugu}
