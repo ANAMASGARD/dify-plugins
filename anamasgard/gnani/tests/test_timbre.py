@@ -1,0 +1,84 @@
+import io
+import wave
+from contextlib import contextmanager
+from unittest.mock import Mock
+
+import av
+import pytest
+from dify_plugin.errors.model import InvokeBadRequestError, InvokeServerUnavailableError
+
+from models.tts import tts
+
+
+def wav_chunk():
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setparams((1, 2, 24000, 0, "NONE", ""))
+        audio.writeframes(bytes(4800))
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "क" * 2047,
+        "क" * 2048,
+        "क" * 2049,
+        "वाक्य। " * 800,
+        "a" * 2046 + "<laugh>" + "z" * 2048,
+    ],
+)
+def test_lossless_chunking(text):
+    parts = list(tts.split_text(text))
+    assert "".join(parts) == text
+    assert all(0 < len(p) <= 2048 for p in parts)
+    assert all(p.count("<") == p.count(">") for p in parts)
+
+
+@pytest.mark.parametrize("container", ["mp3", "wav"])
+def test_long_synthesis_produces_one_decodable_file(monkeypatch, container):
+    bodies = []
+
+    @contextmanager
+    def post(key, path, json):
+        bodies.append(json)
+        yield Mock(content=wav_chunk(), headers={"Content-Type": "audio/wav"})
+
+    monkeypatch.setattr(tts, "post", post)
+    model = tts.TimbreModel([])
+    text = "क" * 4100
+    result = model.invoke(
+        "timbre-v3.0",
+        "tenant",
+        {
+            "api_key": "sample",
+            "tts_format": container,
+            "tts_language": "hi-IN",
+            "tts_speed": "fast",
+        },
+        text,
+        "Shivani",
+    )
+    assert "".join(body["text"] for body in bodies) == text
+    assert all(body["language"] == "hi-IN" and body["speed"] == 1.2 for body in bodies)
+    with av.open(io.BytesIO(result)) as media:
+        assert container in media.format.name
+        assert sum(frame.samples for frame in media.decode(audio=0)) == 7200
+
+
+def test_model_voices_and_errors(monkeypatch):
+    model = tts.TimbreModel([])
+    assert len(model.get_tts_model_voices("timbre-v2.5", {}, "en-US")) == 42
+    assert len(model.get_tts_model_voices("timbre-v3.0", {}, "hi-IN")) == 34
+    with pytest.raises(InvokeBadRequestError):
+        model.invoke("timbre-v3.0", "tenant", {}, "Hi", "Nalini")
+
+    @contextmanager
+    def bad_audio(*args, **kwargs):
+        yield Mock(content=b"invalid", headers={})
+
+    monkeypatch.setattr(tts, "post", bad_audio)
+    with pytest.raises(InvokeServerUnavailableError):
+        model.invoke(
+            "timbre-v2.5", "tenant", {"tts_format": "wav"}, "Hello " * 450, "Nalini"
+        )

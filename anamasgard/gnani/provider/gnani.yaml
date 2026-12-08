@@ -10,17 +10,22 @@ help:
   url: {en_US: https://app.gnani.ai}
 supported_model_types:
   - speech2text
+  - tts
 configurate_methods:
   - predefined-model
 models:
   speech2text:
     predefined:
       - models/speech2text/*.yaml
+  tts:
+    predefined:
+      - models/tts/*.yaml
 extra:
   python:
     provider_source: provider/gnani.py
     model_sources:
       - models/speech2text/speech2text.py
+      - models/tts/tts.py
 provider_credential_schema:
   credential_form_schemas:
     - variable: api_key
@@ -81,3 +86,55 @@ provider_credential_schema:
           label: {en_US: Tamil}
         - value: te-IN
           label: {en_US: Telugu}
+    - variable: tts_language
+      type: select
+      required: false
+      label: {en_US: Synthesis language}
+      default: auto
+      options:
+        - value: auto
+          label: {en_US: Detect automatically}
+        - value: en-IN
+          label: {en_US: English}
+        - value: bn-IN
+          label: {en_US: Bengali}
+        - value: gu-IN
+          label: {en_US: Gujarati}
+        - value: hi-IN
+          label: {en_US: Hindi}
+        - value: kn-IN
+          label: {en_US: Kannada}
+        - value: ml-IN
+          label: {en_US: Malayalam}
+        - value: mr-IN
+          label: {en_US: Marathi}
+        - value: pa-IN
+          label: {en_US: Punjabi}
+        - value: ta-IN
+          label: {en_US: Tamil}
+        - value: te-IN
+          label: {en_US: Telugu}
+        - value: hi-en
+          label: {en_US: Hinglish (Timbre v2.5)}
+    - variable: tts_speed
+      type: select
+      required: false
+      label: {en_US: Speech speed}
+      default: normal
+      options:
+        - value: normal
+          label: {en_US: Normal}
+        - value: slow
+          label: {en_US: Slow}
+        - value: fast
+          label: {en_US: Fast}
+    - variable: tts_format
+      type: select
+      required: false
+      label: {en_US: Audio output}
+      default: mp3
+      options:
+        - value: mp3
+          label: {en_US: MP3}
+        - value: wav
+          label: {en_US: WAV}

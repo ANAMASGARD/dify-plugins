@@ -1,0 +1,9 @@
+model: timbre-v2.5
+label:
+  en_US: Timbre v2.5
+model_type: tts
+model_properties:
+  default_voice: Nalini
+  audio_type: mp3
+  word_limit: 2048
+  max_workers: 1

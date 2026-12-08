@@ -1,0 +1,9 @@
+model: timbre-v3.0
+label:
+  en_US: Timbre v3.0
+model_type: tts
+model_properties:
+  default_voice: Shivani
+  audio_type: mp3
+  word_limit: 2048
+  max_workers: 1
