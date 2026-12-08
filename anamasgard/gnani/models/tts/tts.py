@@ -13,6 +13,7 @@ from provider.client import GnaniModel, post
 
 LIMIT = 2048
 RATE = 24000
+CHUNK_BYTES = 64 * 1024
 SPEEDS = {
     "timbre-v2.5": {"slow": 0.85, "normal": 1.0, "fast": 1.15},
     "timbre-v3.0": {"slow": 0.8, "normal": 1.0, "fast": 1.2},
@@ -68,6 +69,42 @@ def synthesize(key, body, container):
     return audio
 
 
+def read_pcm_wav(audio):
+    try:
+        with wave.open(io.BytesIO(audio)) as wav:
+            count = wav.getnframes()
+            if wav.getparams()[:3] != (1, 2, RATE) or not count:
+                raise ValueError
+            pcm = wav.readframes(count)
+            if len(pcm) != count * 2:
+                raise ValueError
+            return pcm
+    except (EOFError, wave.Error, ValueError):
+        raise InvokeServerUnavailableError(
+            "Gnani returned invalid PCM WAV audio."
+        ) from None
+
+
+def validate_mp3(audio):
+    try:
+        with av.open(io.BytesIO(audio), options={"format_whitelist": "mp3"}) as media:
+            samples = 0
+            for frame in media.decode(audio=0):
+                if (
+                    frame.is_corrupt
+                    or frame.sample_rate != RATE
+                    or len(frame.layout.channels) != 1
+                ):
+                    raise ValueError
+                samples += frame.samples
+            if not samples:
+                raise ValueError
+    except (av.FFmpegError, EOFError, ValueError, IndexError):
+        raise InvokeServerUnavailableError(
+            "Gnani returned invalid MP3 audio."
+        ) from None
+
+
 def encode_parts(parts, container):
     """Mux all parts through one encoder so the result has one header and timeline."""
     output = io.BytesIO()
@@ -78,19 +115,8 @@ def encode_parts(parts, container):
         if container == "mp3":
             stream.bit_rate = 128000
         for part in parts:
-            try:
-                with wave.open(io.BytesIO(part)) as wav:
-                    count = wav.getnframes()
-                    if wav.getparams()[:3] != (1, 2, RATE) or not count:
-                        raise ValueError
-                    pcm = wav.readframes(count)
-                    if len(pcm) != count * 2:
-                        raise ValueError
-            except (EOFError, wave.Error, ValueError):
-                raise InvokeServerUnavailableError(
-                    "Gnani returned an invalid PCM WAV segment."
-                ) from None
-            frame = av.AudioFrame(format="s16", layout="mono", samples=count)
+            pcm = read_pcm_wav(part)
+            frame = av.AudioFrame(format="s16", layout="mono", samples=len(pcm) // 2)
             frame.sample_rate = RATE
             frame.planes[0].update(pcm)
             result.mux(stream.encode(frame))
@@ -136,23 +162,19 @@ class TimbreModel(GnaniModel, TTSModel):
         container = audio_format(credentials)
         if len(content_text) <= LIMIT:
             audio = synthesize(key, {**body, "text": content_text}, container)
-            try:
-                with av.open(
-                    io.BytesIO(audio), options={"format_whitelist": container}
-                ) as media:
-                    if (
-                        media.format.name != container
-                        or next(media.decode(audio=0), None) is None
-                    ):
-                        raise ValueError
-            except (av.FFmpegError, EOFError, ValueError, IndexError):
-                raise InvokeServerUnavailableError(
-                    f"Gnani returned invalid {container.upper()} audio."
-                ) from None
-            return audio
-        parts = (
-            synthesize(key, {**body, "text": part}, "wav")
-            for part in split_text(content_text)
-            if part.strip()
+            if container == "wav":
+                read_pcm_wav(audio)
+            else:
+                validate_mp3(audio)
+        else:
+            parts = (
+                synthesize(key, {**body, "text": part}, "wav")
+                for part in split_text(content_text)
+                if part.strip()
+            )
+            audio = encode_parts(parts, container)
+        # The SDK hex-encodes each chunk into one daemon protocol message.
+        return (
+            audio[offset : offset + CHUNK_BYTES]
+            for offset in range(0, len(audio), CHUNK_BYTES)
         )
-        return encode_parts(parts, container)

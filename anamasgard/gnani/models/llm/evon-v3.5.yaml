@@ -1,0 +1,33 @@
+model: evon-v3.5
+label: {en_US: Evon v3.5}
+model_type: llm
+features: [agent-thought, tool-call, multi-tool-call, stream-tool-call, structured-output]
+model_properties:
+  mode: chat
+  context_size: 65536
+parameter_rules:
+  - name: temperature
+    use_template: temperature
+  - name: top_p
+    use_template: top_p
+  - name: max_tokens
+    use_template: max_tokens
+    min: 1
+    max: 16384
+    default: 4096
+  - name: reasoning_effort
+    type: string
+    label: {en_US: Reasoning effort}
+    options: [none, minimal, low, medium, high]
+    required: false
+    help: {en_US: Choose none for a direct answer. Thinking counts toward output tokens.}
+  - name: response_format
+    type: string
+    label: {en_US: Response format}
+    options: [text, json_object, json_schema]
+    default: text
+    required: false
+  - name: json_schema
+    type: text
+    label: {en_US: JSON Schema}
+    required: false

@@ -1,7 +1,7 @@
 provider: gnani
 label: {en_US: Gnani AI}
 description:
-  en_US: Gnani Prisma speech recognition for English and Indian languages.
+  en_US: Chat with Evon, transcribe recordings with Prisma, and synthesize speech with Timbre.
 icon_small: {en_US: icon.svg}
 icon_large: {en_US: icon.svg}
 background: "#19394A"
@@ -9,11 +9,15 @@ help:
   title: {en_US: Get a Gnani API key}
   url: {en_US: https://app.gnani.ai}
 supported_model_types:
+  - llm
   - speech2text
   - tts
 configurate_methods:
   - predefined-model
 models:
+  llm:
+    predefined:
+      - models/llm/*.yaml
   speech2text:
     predefined:
       - models/speech2text/*.yaml
@@ -24,6 +28,7 @@ extra:
   python:
     provider_source: provider/gnani.py
     model_sources:
+      - models/llm/llm.py
       - models/speech2text/speech2text.py
       - models/tts/tts.py
 provider_credential_schema:

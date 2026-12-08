@@ -20,7 +20,7 @@ def normalize_recording(file: BinaryIO) -> bytes:
         with av.open(
             file,
             options={
-                "format_whitelist": "wav,mp3,mov,ogg,flac,aac",
+                "format_whitelist": "wav,mp3,mov,ogg,flac,aac,amr",
                 "protocol_whitelist": "pipe",
             },
         ) as media:

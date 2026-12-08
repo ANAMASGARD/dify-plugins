@@ -58,3 +58,11 @@ def test_invalid_recording_is_rejected(upload):
         speech2text.PrismaModel([]).invoke(
             "prisma-v3.0", {"api_key": "example"}, upload()
         )
+
+
+def test_mobile_amr_upload():
+    # Ten 20 ms AMR-NB frames in the 4.75 kbit/s storage format.
+    amr = b"#!AMR\n" + (b"\x04" + bytes(12)) * 10
+    normalized = speech2text.normalize_recording(io.BytesIO(amr))
+    with wave.open(io.BytesIO(normalized)) as recording:
+        assert recording.getparams()[:4] == (1, 2, 16000, 3200)

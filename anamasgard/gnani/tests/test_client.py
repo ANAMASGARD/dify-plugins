@@ -42,3 +42,24 @@ def test_daily_quota_and_invalid_credentials(monkeypatch, code):
     with pytest.raises(InvokeAuthorizationError), client.post("invalid-key", "/stt/v3"):
         pytest.fail()
     assert post.call_count == 2
+
+
+def test_stream_holds_only_its_keys_slot(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    monkeypatch.setattr(client.requests, "post", lambda *args, **kwargs: reply(200))
+    waiting = Event()
+
+    def request(key):
+        waiting.set()
+        with client.post(key, "/stt/v3"):
+            return key
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with client.post("stream-key", "/v1/chat/completions", stream=True):
+            same_key = pool.submit(request, "stream-key")
+            assert waiting.wait(5)
+            assert pool.submit(request, "other-key").result(5) == "other-key"
+            assert not same_key.done()
+        assert same_key.result(5) == "stream-key"

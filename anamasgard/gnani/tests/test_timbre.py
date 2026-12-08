@@ -61,7 +61,7 @@ def test_long_synthesis_produces_one_decodable_file(monkeypatch, container):
     )
     assert "".join(body["text"] for body in bodies) == text
     assert all(body["language"] == "hi-IN" and body["speed"] == 1.2 for body in bodies)
-    with av.open(io.BytesIO(result)) as media:
+    with av.open(io.BytesIO(b"".join(result))) as media:
         assert container in media.format.name
         assert sum(frame.samples for frame in media.decode(audio=0)) == 7200
 
@@ -81,4 +81,50 @@ def test_model_voices_and_errors(monkeypatch):
     with pytest.raises(InvokeServerUnavailableError):
         model.invoke(
             "timbre-v2.5", "tenant", {"tts_format": "wav"}, "Hello " * 450, "Nalini"
+        )
+
+
+def test_audio_is_sent_in_bounded_daemon_messages(monkeypatch):
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", ""))
+        wav.writeframes(bytes(240000))
+
+    @contextmanager
+    def generated(*args, **kwargs):
+        yield Mock(content=audio.getvalue())
+
+    monkeypatch.setattr(tts, "post", generated)
+    result = tts.TimbreModel([]).invoke(
+        "timbre-v3.0", "tenant", {"tts_format": "wav"}, "Hello", "Shivani"
+    )
+    assert not isinstance(result, bytes)
+    chunks = list(result)
+    assert all(0 < len(chunk) <= 64 * 1024 for chunk in chunks)
+    assert b"".join(chunks) == audio.getvalue()
+
+
+def test_midway_failure_produces_no_partial_file(monkeypatch):
+    calls = []
+
+    @contextmanager
+    def generated(*args, **kwargs):
+        calls.append(kwargs["json"]["text"])
+        yield Mock(content=wav_chunk() if len(calls) == 1 else b"invalid")
+
+    monkeypatch.setattr(tts, "post", generated)
+    with pytest.raises(InvokeServerUnavailableError):
+        tts.TimbreModel([]).invoke("timbre-v3.0", "tenant", {}, "a" * 2049, "Shivani")
+    assert [len(chunk) for chunk in calls] == [2048, 1]
+
+
+def test_short_truncated_wav_is_rejected(monkeypatch):
+    @contextmanager
+    def truncated(*args, **kwargs):
+        yield Mock(content=wav_chunk()[:-20])
+
+    monkeypatch.setattr(tts, "post", truncated)
+    with pytest.raises(InvokeServerUnavailableError, match="invalid"):
+        tts.TimbreModel([]).invoke(
+            "timbre-v3.0", "tenant", {"tts_format": "wav"}, "Hello", "Shivani"
         )
