@@ -2,9 +2,9 @@ provider: gnani
 label: {en_US: Gnani AI}
 description:
   en_US: Chat with Evon, transcribe recordings with Prisma, and synthesize speech with Timbre.
-icon_small: {en_US: icon.svg}
-icon_large: {en_US: icon.svg}
-background: "#19394A"
+icon_small: {en_US: icon.png}
+icon_large: {en_US: icon.png}
+background: "#FAF3EB"
 help:
   title: {en_US: Get a Gnani API key}
   url: {en_US: https://app.gnani.ai}

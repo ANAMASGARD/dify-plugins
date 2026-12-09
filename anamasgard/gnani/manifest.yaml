@@ -1,4 +1,4 @@
-version: 0.1.0
+version: 0.1.1
 type: plugin
 author: anamasgard
 name: gnani
@@ -6,7 +6,7 @@ label:
   en_US: Gnani AI
 description:
   en_US: Chat with Evon, transcribe recordings with Prisma, and synthesize speech with Timbre in English and Indian languages.
-icon: icon.svg
+icon: icon.png
 privacy: PRIVACY.md
 repo: https://github.com/ANAMASGARD/dify-plugins
 contact: chaudharygaurav2004@gmail.com

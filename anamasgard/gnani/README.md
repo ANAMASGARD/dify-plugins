@@ -14,7 +14,7 @@ Choose Timbre as the workspace text-to-speech model and select a voice in your a
 
 Requests are paced per key in each plugin worker. Other workers or applications on the same Gnani account can share the quota. A daily Evon token limit resets at midnight India time.
 
-[Source code](https://github.com/ANAMASGARD/dify-plugins/tree/feat/gnani-ai-model-provider/anamasgard/gnani) · [Privacy](PRIVACY.md) · [Gnani documentation](https://docs.gnani.ai/) · [Contact the maintainer](mailto:chaudharygaurav2004@gmail.com)
+[Source code](https://github.com/ANAMASGARD/dify-plugins/tree/fix/gnani-provider-branding/anamasgard/gnani) · [Privacy](PRIVACY.md) · [Gnani documentation](https://docs.gnani.ai/) · [Contact the maintainer](mailto:chaudharygaurav2004@gmail.com)
 
 ### Testing from source
 
